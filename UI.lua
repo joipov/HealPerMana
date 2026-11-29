@@ -169,6 +169,29 @@ function ns.ApplyPosition()
 	PaintCoordBar()
 end
 
+function ns.ApplyLock()
+	local db = ns.db
+	if not db or not frame then
+		return
+	end
+	local locked = db.lockPosition
+	frame:SetMovable(not locked)
+	local titleBar = widgets.titleBar
+	if titleBar then
+		if locked then
+			titleBar:RegisterForDrag()
+		else
+			titleBar:RegisterForDrag("LeftButton")
+		end
+	end
+	if coordBar then
+		coordBar:SetShown(not locked)
+	end
+	if locked then
+		frame:SetScript("OnUpdate", nil)
+	end
+end
+
 local function CommitCoordBar()
 	local db = ns.db
 	if not db or not coordBar then
@@ -374,6 +397,9 @@ function ns.CreateMainFrame()
 	titleBar:EnableMouse(true)
 	titleBar:RegisterForDrag("LeftButton")
 	titleBar:SetScript("OnDragStart", function()
+		if ns.db and ns.db.lockPosition then
+			return
+		end
 		frame:StartMoving()
 		frame:SetScript("OnUpdate", PaintCoordBar)
 	end)
@@ -382,6 +408,7 @@ function ns.CreateMainFrame()
 		frame:StopMovingOrSizing()
 		SavePosition()
 	end)
+	widgets.titleBar = titleBar
 	local title = Font(titleBar, 14)
 	title:SetPoint("LEFT", 14, 0)
 	title:SetText(ns.TITLE)
@@ -444,6 +471,7 @@ function ns.CreateMainFrame()
 	coordBar.xBox = xBox
 	coordBar.yBox = yBox
 	PaintCoordBar()
+	ns.ApplyLock()
 
 	local body = CreateFrame("Frame", nil, frame)
 	body:SetPoint("TOPLEFT", 12, -40)

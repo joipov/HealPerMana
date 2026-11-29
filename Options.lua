@@ -1,6 +1,8 @@
 local _, ns = ...
 
 local Settings = Settings
+local CreateSettingsButtonInitializer = CreateSettingsButtonInitializer
+local SettingsPanel = SettingsPanel
 
 function ns.OpenSettings()
 	if not ns.settingsCategory then
@@ -41,6 +43,7 @@ function ns.InitOptions()
 	local L = ns.L
 	local category = Settings.RegisterVerticalLayoutCategory(ns.TITLE)
 	ns.settingsCategory = category
+	local optionSettings = {}
 
 	local function AddCheckbox(key, label, tooltip, default, onChanged)
 		if default == nil then
@@ -61,6 +64,7 @@ function ns.InitOptions()
 		if onChanged then
 			setting:SetValueChangedCallback(onChanged)
 		end
+		optionSettings[key] = setting
 		local checkbox = Settings.CreateCheckbox(category, setting, tooltip)
 		return checkbox, setting
 	end
@@ -115,6 +119,7 @@ function ns.InitOptions()
 				ns.ApplyPosition()
 			end
 		end)
+		optionSettings[key] = setting
 		local control
 		local initializer
 		if Settings.CreateElementInitializer then
@@ -186,12 +191,20 @@ function ns.InitOptions()
 		return control, setting
 	end
 
+	local lockCheckbox, lockSetting = AddCheckbox("lockPosition", L.LOCK, L.LOCK_TIP, nil, function()
+		if ns.ApplyLock then
+			ns.ApplyLock()
+		end
+	end)
+	ns.lockSetting = lockSetting
+
 	local xControl, xSetting = AddPixelSetting("x", L.POS_X, L.POS_X_TIP, -2000, 2000)
 	local yControl, ySetting = AddPixelSetting("y", L.POS_Y, L.POS_Y_TIP, -2000, 2000)
 	ns.xSetting = xSetting
 	ns.ySetting = ySetting
 
 	GateOn(unlearnedCheckbox)
+	GateOn(lockCheckbox)
 	GateOn(xControl)
 	GateOn(yControl)
 
@@ -201,9 +214,48 @@ function ns.InitOptions()
 		end
 	end)
 
+	if CreateSettingsButtonInitializer then
+		SettingsPanel:GetLayout(category):AddInitializer(CreateSettingsButtonInitializer(
+			L.RESET_SETTINGS,
+			L.RESET,
+			function()
+				ns.ResetAllSettings()
+			end,
+			L.RESET_TIP,
+			true
+		))
+	end
+
 	ns.AddProfileShareButtons(category)
 
 	Settings.RegisterAddOnCategory(category)
+
+	function ns.ResetAllSettings()
+		local db = ns.db
+		local defaults = ns.defaults
+		if not db or not defaults then
+			return
+		end
+		for key, setting in pairs(optionSettings) do
+			local value = defaults[key]
+			if value ~= nil and setting:GetValue() ~= value then
+				setting:SetValue(value)
+			end
+		end
+		db.point = defaults.point
+		db.relPoint = defaults.relPoint
+		db.debug = false
+		if ns.ApplyLock then
+			ns.ApplyLock()
+		end
+		if ns.ApplyPosition then
+			ns.ApplyPosition()
+		end
+		if ns.UpdateMinimapButton then
+			ns.UpdateMinimapButton()
+		end
+		ns.Print(L.RESET_DONE)
+	end
 end
 
 _G.SLASH_HPM1 = "/hpm"
@@ -238,8 +290,37 @@ _G.SlashCmdList.HPM = function(msg)
 		ns.Print(ns.L.SLASH_HELP)
 		return
 	end
+	if msg == "reset" then
+		ns.InitOptions()
+		if ns.ResetAllSettings then
+			ns.ResetAllSettings()
+		end
+		return
+	end
+	if msg == "unlock" then
+		if not ns.db then
+			return
+		end
+		local nextValue = not ns.db.lockPosition
+		if ns.lockSetting then
+			ns.lockSetting:SetValue(nextValue)
+		else
+			ns.db.lockPosition = nextValue
+			if ns.ApplyLock then
+				ns.ApplyLock()
+			end
+		end
+		if ns.db.lockPosition then
+			ns.Print(ns.L.LOCKED)
+		else
+			ns.Print(ns.L.UNLOCKED)
+		end
+		return
+	end
 	if ns.db and not ns.db.enabled then
-		ns.db.enabled = true
+		ns.Print(ns.L.DISABLED_OPEN_SETTINGS)
+		ns.OpenSettings()
+		return
 	end
 	ns.ToggleMainFrame()
 end

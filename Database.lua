@@ -3,7 +3,7 @@ local _, ns = ...
 -- Saved variables: defaults, one-time migrations, load-time validation.
 -- Plain Lua so tests/run.lua can exercise it without a client.
 
-local DB_VERSION = 4
+local DB_VERSION = 5
 local MINIMAP_POS = 160
 
 -- Scalars only. Tables are built fresh in EnsureTables.
@@ -11,6 +11,7 @@ local defaults = {
 	enabled = true,
 	showMinimapButton = true,
 	showUnlearned = false,
+	lockPosition = true,
 	debug = false,
 	sortKey = "hpm",
 	sortAsc = false,

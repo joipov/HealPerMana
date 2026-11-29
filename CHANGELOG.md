@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.4
+
+The window can be locked, `/hpm` no longer turns a disabled addon back on, and settings can be reset.
+
+### Added
+
+- **Lock position** in settings and `/hpm unlock`. The title-bar X/Y boxes hide while locked.
+- **Reset settings** in the panel and `/hpm reset`.
+
+### Changed
+
+- `/hpm` while the addon is off opens settings instead of enabling it.
+
 ## 1.3.3
 
 Settings and the window position can be copied as a string and pasted on another character or computer.
