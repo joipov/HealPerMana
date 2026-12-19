@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.5
+
+The X and Y settings rows no longer break the Blizzard settings list.
+
+### Fixed
+
+- Pixel offset rows create the settings callback handles Blizzard expects, so opening settings no longer errors.
+
 ## 1.3.4
 
 The window can be locked, `/hpm` no longer turns a disabled addon back on, and settings can be reset.
