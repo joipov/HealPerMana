@@ -18,6 +18,7 @@ local function QueueRescan()
 			return
 		end
 		ns.InvalidateCache()
+		ns.InvalidateTalents()
 		if ns.mainFrame and ns.mainFrame:IsShown() then
 			ns.RefreshUI()
 		end
@@ -37,6 +38,7 @@ function handlers.ADDON_LOADED(name)
 	eventFrame:RegisterEvent("PLAYER_LOGIN")
 	eventFrame:RegisterEvent("SPELLS_CHANGED")
 	eventFrame:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
+	eventFrame:RegisterEvent("TRAIT_CONFIG_UPDATED")
 	if ns.InitOptions then
 		ns.InitOptions()
 	end
@@ -55,6 +57,10 @@ function handlers.SPELLS_CHANGED()
 end
 
 function handlers.PLAYER_EQUIPMENT_CHANGED()
+	QueueRescan()
+end
+
+function handlers.TRAIT_CONFIG_UPDATED()
 	QueueRescan()
 end
 

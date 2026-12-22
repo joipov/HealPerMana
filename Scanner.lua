@@ -178,6 +178,7 @@ local function Consider(list, byID, seen, spellID, known, fromBook)
 		kind = parsed.kind,
 		rank = ReadRank(spellID),
 		castSec = ReadCastSec(spellID),
+		channel = ns.IsChannel(text),
 		mana = cost,
 		healMin = parsed.min,
 		healMax = parsed.max,

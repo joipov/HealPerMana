@@ -199,20 +199,12 @@ function ns.InitOptions()
 		return control, setting
 	end
 
-	local lockCheckbox, lockSetting = AddCheckbox("lockPosition", L.LOCK, L.LOCK_TIP, nil, function()
-		if ns.ApplyLock then
-			ns.ApplyLock()
-		end
-	end)
-	ns.lockSetting = lockSetting
-
 	local xControl, xSetting = AddPixelSetting("x", L.POS_X, L.POS_X_TIP, -2000, 2000)
 	local yControl, ySetting = AddPixelSetting("y", L.POS_Y, L.POS_Y_TIP, -2000, 2000)
 	ns.xSetting = xSetting
 	ns.ySetting = ySetting
 
 	GateOn(unlearnedCheckbox)
-	GateOn(lockCheckbox)
 	GateOn(xControl)
 	GateOn(yControl)
 
@@ -253,9 +245,6 @@ function ns.InitOptions()
 		db.point = defaults.point
 		db.relPoint = defaults.relPoint
 		db.debug = false
-		if ns.ApplyLock then
-			ns.ApplyLock()
-		end
 		if ns.ApplyPosition then
 			ns.ApplyPosition()
 		end
@@ -302,26 +291,6 @@ _G.SlashCmdList.HPM = function(msg)
 		ns.InitOptions()
 		if ns.ResetAllSettings then
 			ns.ResetAllSettings()
-		end
-		return
-	end
-	if msg == "unlock" then
-		if not ns.db then
-			return
-		end
-		local nextValue = not ns.db.lockPosition
-		if ns.lockSetting then
-			ns.lockSetting:SetValue(nextValue)
-		else
-			ns.db.lockPosition = nextValue
-			if ns.ApplyLock then
-				ns.ApplyLock()
-			end
-		end
-		if ns.db.lockPosition then
-			ns.Print(ns.L.LOCKED)
-		else
-			ns.Print(ns.L.UNLOCKED)
 		end
 		return
 	end

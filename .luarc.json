@@ -23,6 +23,9 @@
   "workspace.checkThirdParty": false,
   "diagnostics.globals": [
     "C_AddOns",
+    "C_ClassTalents",
+    "C_SpecializationInfo",
+    "C_Traits",
     "HealPerManaDB",
     "HealPerMana_OnAddonCompartmentClick",
     "HealPerMana_OnAddonCompartmentEnter",

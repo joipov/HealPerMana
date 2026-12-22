@@ -52,6 +52,12 @@ local function ChannelBolts(text)
 	return 1
 end
 
+-- A channel reports no cast time, but it is not an instant cast.
+function ns.IsChannel(text)
+	text = Normalize(text)
+	return text:find("channel", 1, true) ~= nil or ChannelBolts(text) > 1
+end
+
 local function Result(lo, hi, kind, duration)
 	lo = tonumber(lo)
 	hi = tonumber(hi)

@@ -4,12 +4,16 @@ local UIParent = UIParent
 local CreateFrame = CreateFrame
 local PlaySound = PlaySound
 local SOUNDKIT = SOUNDKIT
+local GameTooltip = GameTooltip
 
 local GOLD = { 0.91, 0.78, 0.42 }
 local TEXT = { 0.93, 0.91, 0.86 }
 local MUTED = { 0.62, 0.60, 0.55 }
+local GAIN = { 0.45, 0.85, 0.45 }
+local LOSS = { 0.92, 0.42, 0.38 }
 
 local FRAME_W, FRAME_H = 520, 400
+local DELTA_W = 56
 local ROW_H = 26
 local COLS = {
 	{ key = "name", w = 168 },
@@ -66,6 +70,37 @@ local function ClickSound()
 	end
 end
 
+local function TextButton(parent, label, tip, onClick)
+	local btn = CreateFrame("Button", nil, parent)
+	btn.label = Font(btn, 11)
+	btn.label:SetPoint("CENTER")
+	btn.label:SetText(label)
+	btn:SetSize(btn.label:GetStringWidth() + 16, 20)
+	Solid(btn, 0.16, 0.15, 0.13, 1):SetAllPoints()
+	btn:SetScript("OnClick", function()
+		ClickSound()
+		onClick()
+	end)
+	btn:SetScript("OnEnter", function(self)
+		Color(self.label, GOLD)
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		GameTooltip:SetText(tip)
+		GameTooltip:Show()
+	end)
+	btn:SetScript("OnLeave", function(self)
+		Color(self.label, TEXT)
+		GameTooltip:Hide()
+	end)
+	return btn
+end
+
+-- Shared look for TalentUI.lua.
+ns.ui = {
+	GOLD = GOLD, TEXT = TEXT, MUTED = MUTED, GAIN = GAIN, LOSS = LOSS,
+	Color = Color, Solid = Solid, Font = Font, Edge = Edge,
+	ClickSound = ClickSound, TextButton = TextButton,
+}
+
 local function FormatCast(sec)
 	if type(sec) ~= "number" then
 		return ns.L.NA
@@ -99,6 +134,23 @@ local function FormatHPM(spell)
 		return ns.L.NA
 	end
 	return string.format("%.2f", hpm)
+end
+
+-- Change in heal per mana against the applied build. Only a preview has one.
+local function PaintDelta(fs, spell)
+	local hpm = ns.HealPerMana(spell)
+	if not spell.baseHPM or not hpm then
+		fs:SetText("")
+		return
+	end
+	local delta = hpm - spell.baseHPM
+	if math.abs(delta) < 0.005 then
+		fs:SetText("-")
+		Color(fs, MUTED)
+		return
+	end
+	fs:SetText(string.format("%+.2f", delta))
+	Color(fs, delta > 0 and GAIN or LOSS)
 end
 
 local function Pixel(value, fallback)
@@ -169,29 +221,6 @@ function ns.ApplyPosition()
 	PaintCoordBar()
 end
 
-function ns.ApplyLock()
-	local db = ns.db
-	if not db or not frame then
-		return
-	end
-	local locked = db.lockPosition
-	frame:SetMovable(not locked)
-	local titleBar = widgets.titleBar
-	if titleBar then
-		if locked then
-			titleBar:RegisterForDrag()
-		else
-			titleBar:RegisterForDrag("LeftButton")
-		end
-	end
-	if coordBar then
-		coordBar:SetShown(not locked)
-	end
-	if locked then
-		frame:SetScript("OnUpdate", nil)
-	end
-end
-
 local function CommitCoordBar()
 	local db = ns.db
 	if not db or not coordBar then
@@ -215,6 +244,21 @@ local function SavePosition()
 		SyncCoordSettings()
 	end
 end
+
+-- Lets a part of the window move all of it, talent panel included.
+local function AddDragHandle(handle)
+	handle:RegisterForDrag("LeftButton")
+	handle:SetScript("OnDragStart", function()
+		frame:StartMoving()
+		frame:SetScript("OnUpdate", PaintCoordBar)
+	end)
+	handle:SetScript("OnDragStop", function()
+		frame:SetScript("OnUpdate", nil)
+		frame:StopMovingOrSizing()
+		SavePosition()
+	end)
+end
+ns.ui.AddDragHandle = AddDragHandle
 
 local function CreateRow(parent)
 	local row = CreateFrame("Button", nil, parent)
@@ -255,6 +299,11 @@ local function CreateRow(parent)
 	row.hpm:SetWidth(64)
 	row.hpm:SetJustifyH("RIGHT")
 	Color(row.hpm, GOLD)
+	x = x + 64
+	row.delta = Font(row, 11)
+	row.delta:SetPoint("LEFT", x, 0)
+	row.delta:SetWidth(DELTA_W)
+	row.delta:SetJustifyH("RIGHT")
 	row:SetScript("OnClick", function(self)
 		if self.spell and widgets.macro then
 			widgets.macro:SetText(ns.MacroText(self.spell))
@@ -262,6 +311,7 @@ local function CreateRow(parent)
 			widgets.macro:SetFocus()
 		end
 	end)
+	AddDragHandle(row)
 	return row
 end
 
@@ -294,6 +344,7 @@ local function PaintRow(row, spell, alt)
 	row.mana:SetText(FormatMana(spell.mana))
 	row.heal:SetText(FormatHeal(spell))
 	row.hpm:SetText(FormatHPM(spell))
+	PaintDelta(row.delta, spell)
 end
 
 local function UpdateTable(spells)
@@ -357,6 +408,19 @@ local function MakeHeaderButton(parent, col, label)
 	return btn
 end
 
+-- The window grows by one column and one note line while a build is simulated.
+local function LayoutPreview(active, skipped)
+	frame:SetWidth(active and FRAME_W + DELTA_W or FRAME_W)
+	widgets.scroll:SetPoint("BOTTOMRIGHT", 0, active and 62 or 44)
+	widgets.deltaHeader:SetShown(active)
+	widgets.note:SetShown(active)
+	if active and #skipped > 0 then
+		widgets.note:SetText(string.format(ns.L.PREVIEW_SKIPPED, table.concat(skipped, ", ")))
+	elseif active then
+		widgets.note:SetText(ns.L.PREVIEW)
+	end
+end
+
 function ns.RefreshUI()
 	if not frame or not ns.db then
 		return
@@ -368,7 +432,10 @@ function ns.RefreshUI()
 	else
 		widgets.empty:Hide()
 	end
-	UpdateTable(spells)
+	local preview, skipped = ns.PreviewSpells(spells)
+	LayoutPreview(preview ~= nil, skipped)
+	UpdateTable(preview or spells)
+	ns.RefreshTalentPanel()
 end
 
 function ns.CreateMainFrame()
@@ -395,24 +462,17 @@ function ns.CreateMainFrame()
 	titleBar:SetHeight(32)
 	Solid(titleBar, 0.10, 0.09, 0.08, 1):SetAllPoints()
 	titleBar:EnableMouse(true)
-	titleBar:RegisterForDrag("LeftButton")
-	titleBar:SetScript("OnDragStart", function()
-		if ns.db and ns.db.lockPosition then
-			return
-		end
-		frame:StartMoving()
-		frame:SetScript("OnUpdate", PaintCoordBar)
-	end)
-	titleBar:SetScript("OnDragStop", function()
-		frame:SetScript("OnUpdate", nil)
-		frame:StopMovingOrSizing()
-		SavePosition()
-	end)
-	widgets.titleBar = titleBar
+	AddDragHandle(titleBar)
+	AddDragHandle(frame)
 	local title = Font(titleBar, 14)
 	title:SetPoint("LEFT", 14, 0)
 	title:SetText(ns.TITLE)
 	Color(title, GOLD)
+	local talents = TextButton(titleBar, L.TALENTS, L.TALENTS_TIP, function()
+		ns.db.showTalents = not ns.db.showTalents
+		ns.RefreshUI()
+	end)
+	talents:SetPoint("LEFT", title, "RIGHT", 12, 0)
 
 	local close = CreateFrame("Button", nil, titleBar)
 	close:SetSize(22, 22)
@@ -427,7 +487,7 @@ function ns.CreateMainFrame()
 	end)
 
 	coordBar = CreateFrame("Frame", nil, titleBar)
-	coordBar:SetSize(168, 18)
+	coordBar:SetSize(136, 18)
 	coordBar:SetPoint("RIGHT", close, "LEFT", -8, 0)
 	coordBar:EnableMouse(true)
 	local function MakeCoordBox(labelText)
@@ -471,7 +531,6 @@ function ns.CreateMainFrame()
 	coordBar.xBox = xBox
 	coordBar.yBox = yBox
 	PaintCoordBar()
-	ns.ApplyLock()
 
 	local body = CreateFrame("Frame", nil, frame)
 	body:SetPoint("TOPLEFT", 12, -40)
@@ -498,6 +557,13 @@ function ns.CreateMainFrame()
 		btn:SetPoint("LEFT", hx, 0)
 		hx = hx + col.w
 	end
+	widgets.deltaHeader = Font(header, 10)
+	widgets.deltaHeader:SetPoint("LEFT", hx, 0)
+	widgets.deltaHeader:SetWidth(DELTA_W)
+	widgets.deltaHeader:SetJustifyH("RIGHT")
+	widgets.deltaHeader:SetText(L.COL_DELTA)
+	Color(widgets.deltaHeader, MUTED)
+	widgets.deltaHeader:Hide()
 
 	local scroll = CreateFrame("ScrollFrame", nil, body)
 	scroll:SetPoint("TOPLEFT", 0, -22)
@@ -525,6 +591,14 @@ function ns.CreateMainFrame()
 	widgets.empty:Hide()
 	Color(widgets.empty, MUTED)
 
+	widgets.note = Font(body, 10)
+	widgets.note:SetPoint("BOTTOMLEFT", 2, 45)
+	widgets.note:SetPoint("BOTTOMRIGHT", -2, 45)
+	widgets.note:SetJustifyH("LEFT")
+	widgets.note:SetWordWrap(false)
+	Color(widgets.note, GAIN)
+	widgets.note:Hide()
+
 	widgets.macro = CreateFrame("EditBox", nil, body)
 	widgets.macro:SetMultiLine(true)
 	widgets.macro:SetHeight(40)
@@ -542,6 +616,7 @@ function ns.CreateMainFrame()
 	widgets.macro:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
 
 	ns.mainFrame = frame
+	ns.CreateTalentPanel(frame)
 	return frame
 end
 

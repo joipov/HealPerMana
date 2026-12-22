@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.4.0
+
+A talent simulator sits next to the list.
+
+### Added
+
+- **Talent panel** with your class's trees. Left click adds a point, right click removes one, up to 51 points. The **Talents** button on the title bar hides it.
+- **Simulate** starts from an empty tree. While simulating, **Clear** empties it and **My build** goes back to your own talents.
+- The list shows mana, heal, and heal per mana for the simulated build, and a **+/-** column shows the change against your own talents.
+- Healing talents that are not a flat percentage, such as procs and Spirit scaling, are named under the list as not included.
+
+### Changed
+
+- The window is always movable. Drag the list or the talent panel to move both.
+
+### Removed
+
+- **Lock position** and `/hpm unlock`.
+
 ## 1.3.5
 
 The X and Y settings rows no longer break the Blizzard settings list.

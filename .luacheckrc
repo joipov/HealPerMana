@@ -20,6 +20,8 @@ files["tests/"] = {
 		"C_SpellBook",
 		"C_TooltipInfo",
 		"C_Timer",
+		"C_Traits",
+		"C_ClassTalents",
 		"Enum",
 		"TooltipUtil",
 		"UnitClass",
@@ -47,6 +49,9 @@ read_globals = {
 	"canaccesstable",
 
 	"C_AddOns",
+	"C_ClassTalents",
+	"C_SpecializationInfo",
+	"C_Traits",
 	"C_Spell",
 	"C_SpellBook",
 	"C_TooltipInfo",

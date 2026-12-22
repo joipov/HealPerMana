@@ -3,7 +3,7 @@ local _, ns = ...
 -- Saved variables: defaults, one-time migrations, load-time validation.
 -- Plain Lua so tests/run.lua can exercise it without a client.
 
-local DB_VERSION = 5
+local DB_VERSION = 6
 local MINIMAP_POS = 160
 
 -- Scalars only. Tables are built fresh in EnsureTables.
@@ -11,7 +11,7 @@ local defaults = {
 	enabled = true,
 	showMinimapButton = true,
 	showUnlearned = false,
-	lockPosition = true,
+	showTalents = true,
 	debug = false,
 	sortKey = "hpm",
 	sortAsc = false,
@@ -104,6 +104,10 @@ local function MigrateDB(db)
 			db.minimapIcon.minimapPos = db.minimapAngle % 360
 		end
 		db.minimapAngle = nil
+	end
+	if version < 6 then
+		-- The window is always movable. The lock is gone.
+		db.lockPosition = nil
 	end
 	db.version = DB_VERSION
 end
