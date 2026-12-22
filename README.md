@@ -39,6 +39,7 @@ Loaded in TOC order; modules communicate only through the shared `ns` table.
 | `Recommender.lua` | Heal per mana and sort |
 | `UI.lua` | List window |
 | `Events.lua` | Event frame |
+| `Profile.lua` | Settings export and import as a string |
 | `Options.lua` | Settings panel, slash commands |
 
 ## Development

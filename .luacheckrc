@@ -36,6 +36,7 @@ globals = {
 	"HealPerManaFrame",
 	"SLASH_HPM1",
 	"SLASH_HPM2",
+	"StaticPopupDialogs",
 	SlashCmdList = { fields = { "HPM" } },
 }
 
@@ -65,4 +66,11 @@ read_globals = {
 	"GameTooltip",
 	"GetCursorPosition",
 	"Minimap",
+
+	"CreateSettingsButtonInitializer",
+	"OKAY",
+	"CANCEL",
+	"ChatFontNormal",
+	"ReloadUI",
+	"StaticPopup_Show",
 }

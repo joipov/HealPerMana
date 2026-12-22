@@ -41,7 +41,6 @@
     "Enum",
     "TooltipUtil",
     "CreateFrame",
-    "GetLocale",
     "PlaySound",
     "SOUNDKIT",
     "UIParent",
@@ -50,7 +49,16 @@
     "MinimalSliderWithSteppersMixin",
     "GameFontHighlightSmall",
     "UnitClass",
-    "UnitPower"
+    "GameTooltip",
+    "GetCursorPosition",
+    "Minimap",
+    "CreateSettingsButtonInitializer",
+    "OKAY",
+    "CANCEL",
+    "ChatFontNormal",
+    "ReloadUI",
+    "StaticPopup_Show",
+    "StaticPopupDialogs"
   ],
   "diagnostics.severity": {
     "undefined-global": "Error",
