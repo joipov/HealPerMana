@@ -33,8 +33,7 @@ This note is for development. It is not shipped in the addon zip.
   C_SpellBook API for this client family, with the return shapes used here
   and in the other Joipov addons respectively. No change was needed.
 - The bare `/hpm` toggles the list. That is a recorded exception to the
-  house "no argument opens settings" rule; the login line says so. See
-  STYLE.md.
+  house "no argument opens settings" rule; the login line says so.
 
 ## Checked in the client (manual pass, 1.2.5)
 

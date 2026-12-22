@@ -12,7 +12,6 @@ ns.L = {
 	INSTANT = "inst",
 	OPEN_FAILED = "Couldn't open settings.",
 	CLICK_SETTINGS = "Click for settings.",
-	DRAG_MOVE = "Drag to move.",
 	SHOW_MINIMAP = "Minimap button",
 	SHOW_MINIMAP_TIP = "Button on the minimap. Opens settings. Stays available when the addon is off.",
 	DEBUG_ON = "on",
