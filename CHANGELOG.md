@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.1
+
+Maintenance release. Nothing changes in play.
+
+### Changed
+
+- The release build uses the current GitHub checkout action.
+
 ## 1.4.0
 
 A talent simulator sits next to the list.
