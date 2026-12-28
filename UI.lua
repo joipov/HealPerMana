@@ -181,7 +181,7 @@ local function PaintCoordBar()
 		return
 	end
 	local x, y = db.x, db.y
-	if frame and frame.IsMoving and frame:IsMoving() then
+	if frame and frame.isMoving then
 		local _, _, _, fx, fy = frame:GetPoint(1)
 		if type(fx) == "number" then
 			x = fx
@@ -250,11 +250,13 @@ local function AddDragHandle(handle)
 	handle:RegisterForDrag("LeftButton")
 	handle:SetScript("OnDragStart", function()
 		frame:StartMoving()
+		frame.isMoving = true
 		frame:SetScript("OnUpdate", PaintCoordBar)
 	end)
 	handle:SetScript("OnDragStop", function()
 		frame:SetScript("OnUpdate", nil)
 		frame:StopMovingOrSizing()
+		frame.isMoving = false
 		SavePosition()
 	end)
 end

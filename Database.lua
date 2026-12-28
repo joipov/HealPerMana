@@ -6,6 +6,18 @@ local _, ns = ...
 local DB_VERSION = 6
 local MINIMAP_POS = 160
 
+local POINTS = {
+	CENTER = true,
+	LEFT = true,
+	RIGHT = true,
+	TOP = true,
+	BOTTOM = true,
+	TOPLEFT = true,
+	TOPRIGHT = true,
+	BOTTOMLEFT = true,
+	BOTTOMRIGHT = true,
+}
+
 -- Scalars only. Tables are built fresh in EnsureTables.
 local defaults = {
 	enabled = true,
@@ -65,10 +77,10 @@ local function Validate(db)
 	end
 	db.x = math.floor(ClampNumber(db.x, -2000, 2000, 0) + 0.5)
 	db.y = math.floor(ClampNumber(db.y, -2000, 2000, 0) + 0.5)
-	if type(db.point) ~= "string" or db.point == "" then
+	if not POINTS[db.point] then
 		db.point = defaults.point
 	end
-	if type(db.relPoint) ~= "string" or db.relPoint == "" then
+	if not POINTS[db.relPoint] then
 		db.relPoint = defaults.relPoint
 	end
 end
@@ -113,8 +125,7 @@ local function MigrateDB(db)
 end
 
 function ns.LoadDB(saved)
-	ns.firstRun = type(saved) ~= "table"
-	local db = ns.firstRun and {} or saved
+	local db = type(saved) == "table" and saved or {}
 	MigrateDB(db)
 	CopyDefaults(db)
 	Validate(db)

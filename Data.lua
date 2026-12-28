@@ -111,7 +111,6 @@ local catalog = {
 }
 
 ns.CATALOG = {}
-ns.CATALOG_BY_ID = {}
 
 for i = 1, #catalog do
 	local row = catalog[i]
@@ -120,5 +119,4 @@ for i = 1, #catalog do
 		class = row[2],
 	}
 	ns.CATALOG[#ns.CATALOG + 1] = entry
-	ns.CATALOG_BY_ID[entry.id] = entry
 end

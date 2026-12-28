@@ -255,11 +255,16 @@ test("Catalog ids are unique and class tagged", function()
 		eq(classes[entry.class], true, entry.class)
 		eq(seen[entry.id], nil, "duplicate")
 		seen[entry.id] = true
-		eq(ns.CATALOG_BY_ID[entry.id], entry, "by id")
 	end
 end)
 
 -- Database --------------------------------------------------------------------
+
+test("LoadDB replaces an anchor point the client does not know", function()
+	local db = ns.LoadDB({ version = ns.DB_VERSION, point = "NOWHERE", relPoint = "TOPLEFT" })
+	eq(db.point, "CENTER")
+	eq(db.relPoint, "TOPLEFT")
+end)
 
 test("LoadDB fills defaults", function()
 	local db = ns.LoadDB(nil)
@@ -366,6 +371,38 @@ end)
 test("profile import rejects another addon", function()
 	ns.db = ns.LoadDB(nil)
 	eq(ns.ImportProfile("!JPV:GearStats!{x=40}"), nil, "other")
+end)
+
+test("profile import reads data and never runs code", function()
+	ns.db = ns.LoadDB(nil)
+	local head = "!JPV:HealPerMana!"
+	for _, payload in ipairs({
+		"{[\"x\"]=(function() return 1 end)()}",
+		"{[\"x\"]=(\"y\"):rep(9)}",
+		"{[\"x\"]=1}, 2",
+		"{[\"x\"]=1",
+		"{[\"x\"]=\"open}",
+		"{[\"x\"]=nan}",
+		"",
+	}) do
+		eq(ns.ImportProfile(head .. payload), nil, payload)
+	end
+
+	local text = "quote \" slash \\ line\nreturn\r zero\0" .. "1 {[]=,}"
+	local before, seen = ns.LoadDB, nil
+	ns.LoadDB = function(data)
+		seen = data
+		return data
+	end
+	ns.db = { text = text, small = -0.00001, [3] = { on = true, off = false, empty = {} } }
+	local ok = ns.ImportProfile(ns.ExportProfile())
+	ns.LoadDB = before
+	eq(ok, true, "import")
+	eq(seen.text, text, "text")
+	eq(seen.small, -0.00001, "small")
+	eq(seen[3].on, true, "on")
+	eq(seen[3].off, false, "off")
+	eq(next(seen[3].empty), nil, "empty")
 end)
 
 -- Talents ---------------------------------------------------------------------

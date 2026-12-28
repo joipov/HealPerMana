@@ -14,12 +14,9 @@ local function QueueRescan()
 	scanQueued = true
 	C_Timer.After(0.15, function()
 		scanQueued = false
-		if not ns.db or not ns.db.enabled then
-			return
-		end
 		ns.InvalidateCache()
 		ns.InvalidateTalents()
-		if ns.mainFrame and ns.mainFrame:IsShown() then
+		if ns.db and ns.db.enabled and ns.mainFrame and ns.mainFrame:IsShown() then
 			ns.RefreshUI()
 		end
 	end)

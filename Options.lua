@@ -35,6 +35,10 @@ function _G.HealPerMana_OnAddonCompartmentLeave()
 	end
 end
 
+-- Number boxes by settings row. Blizzard shares its row frames between addons,
+-- so the box is not stored on the frame.
+local pixelBoxes = {}
+
 function ns.InitOptions()
 	if ns.settingsCategory or not ns.db then
 		return
@@ -45,13 +49,7 @@ function ns.InitOptions()
 	ns.settingsCategory = category
 	local optionSettings = {}
 
-	local function AddCheckbox(key, label, tooltip, default, onChanged)
-		if default == nil then
-			default = ns.defaults and ns.defaults[key]
-		end
-		if default == nil then
-			default = true
-		end
+	local function AddCheckbox(key, label, tooltip, onChanged)
 		local setting = Settings.RegisterAddOnSetting(
 			category,
 			"HPM_" .. key:upper(),
@@ -59,7 +57,7 @@ function ns.InitOptions()
 			ns.db,
 			Settings.VarType.Boolean,
 			label,
-			default
+			ns.defaults[key]
 		)
 		if onChanged then
 			setting:SetValueChangedCallback(onChanged)
@@ -69,7 +67,7 @@ function ns.InitOptions()
 		return checkbox, setting
 	end
 
-	local _, enabledSetting = AddCheckbox("enabled", L.ENABLE:format(ns.TITLE), L.ENABLE_TIP, nil, function()
+	local _, enabledSetting = AddCheckbox("enabled", L.ENABLE:format(ns.TITLE), L.ENABLE_TIP, function()
 		if not ns.db.enabled and ns.mainFrame then
 			ns.mainFrame:Hide()
 		end
@@ -89,7 +87,7 @@ function ns.InitOptions()
 		end
 	end
 
-	local unlearnedCheckbox = AddCheckbox("showUnlearned", L.SHOW_UNLEARNED, L.SHOW_UNLEARNED_TIP, nil, function()
+	local unlearnedCheckbox = AddCheckbox("showUnlearned", L.SHOW_UNLEARNED, L.SHOW_UNLEARNED_TIP, function()
 		ns.InvalidateCache()
 		if ns.mainFrame and ns.mainFrame:IsShown() then
 			ns.RefreshUI()
@@ -135,7 +133,7 @@ function ns.InitOptions()
 					frame.cbrHandles = Settings.CreateCallbackHandleContainer()
 				end
 				origInit(self, frame)
-				local box = frame.pixelBox
+				local box = pixelBoxes[frame]
 				if not box then
 					box = CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
 					box:SetAutoFocus(false)
@@ -144,38 +142,40 @@ function ns.InitOptions()
 					box:SetPoint("RIGHT", frame, "RIGHT", -16, 0)
 					box:SetFontObject(GameFontHighlightSmall)
 					box:SetJustifyH("CENTER")
-					local function Commit()
-						local n = tonumber(box:GetText())
-						if type(n) == "number" and n == n then
-							n = math.floor(n + 0.5)
-							if n < lo then
-								n = lo
-							elseif n > hi then
-								n = hi
-							end
-							setting:SetValue(n)
-						else
-							box:SetText(tostring(ns.db[key]))
-						end
-					end
-					box:SetScript("OnEnterPressed", function()
-						Commit()
-						box:ClearFocus()
-					end)
-					box:SetScript("OnEscapePressed", function()
-						box.reverting = true
-						box:SetText(tostring(ns.db[key]))
-						box:ClearFocus()
-						box.reverting = false
-					end)
-					box:SetScript("OnEditFocusLost", function()
-						if box.reverting then
-							return
-						end
-						Commit()
-					end)
-					frame.pixelBox = box
+					pixelBoxes[frame] = box
 				end
+				-- The settings list reuses row frames, so bind this row every time.
+				local function Commit()
+					local n = tonumber(box:GetText())
+					if type(n) == "number" and n == n then
+						n = math.floor(n + 0.5)
+						if n < lo then
+							n = lo
+						elseif n > hi then
+							n = hi
+						end
+						setting:SetValue(n)
+					else
+						box:SetText(tostring(ns.db[key]))
+					end
+				end
+				box:SetScript("OnEnterPressed", function()
+					Commit()
+					box:ClearFocus()
+				end)
+				box:SetScript("OnEscapePressed", function()
+					box.reverting = true
+					box:SetText(tostring(ns.db[key]))
+					box:ClearFocus()
+					box.reverting = false
+				end)
+				box:SetScript("OnEditFocusLost", function()
+					if box.reverting then
+						return
+					end
+					Commit()
+				end)
+				box:Show()
 				if not box:HasFocus() then
 					box:SetText(tostring(ns.db[key]))
 				end
@@ -183,6 +183,9 @@ function ns.InitOptions()
 			function initializer:Resetter(frame)
 				if frame.cbrHandles then
 					frame.cbrHandles:Unregister()
+				end
+				if pixelBoxes[frame] then
+					pixelBoxes[frame]:Hide()
 				end
 			end
 			SettingsPanel:GetLayout(category):AddInitializer(initializer)
@@ -208,7 +211,7 @@ function ns.InitOptions()
 	GateOn(xControl)
 	GateOn(yControl)
 
-	AddCheckbox("showMinimapButton", L.SHOW_MINIMAP, L.SHOW_MINIMAP_TIP, nil, function()
+	AddCheckbox("showMinimapButton", L.SHOW_MINIMAP, L.SHOW_MINIMAP_TIP, function()
 		if ns.UpdateMinimapButton then
 			ns.UpdateMinimapButton()
 		end
@@ -242,9 +245,13 @@ function ns.InitOptions()
 				setting:SetValue(value)
 			end
 		end
-		db.point = defaults.point
-		db.relPoint = defaults.relPoint
-		db.debug = false
+		-- The rest has no setting: anchor points, sorting, the talent panel.
+		for key, value in pairs(defaults) do
+			db[key] = value
+		end
+		if ns.mainFrame and ns.mainFrame:IsShown() then
+			ns.RefreshUI()
+		end
 		if ns.ApplyPosition then
 			ns.ApplyPosition()
 		end

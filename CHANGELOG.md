@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.4.2
+
+Profile strings are read as data, and the list is never stale after the addon was off.
+
+### Fixed
+
+- Importing a profile string only reads data now. Before, a pasted string ran as Lua code.
+- X and Y boxes in settings always change their own setting. Blizzard reuses settings rows between addons, so a box could write to another row's setting.
+- The X and Y numbers follow the mover while you drag it.
+- Spells, gear, or talents that changed while the addon was off show up when you turn it on again.
+- `/hpm reset` also restores the sort order and the talent panel.
+- A saved window anchor the client does not know falls back to the default.
+
 ## 1.4.1
 
 Maintenance release. Nothing changes in play.
